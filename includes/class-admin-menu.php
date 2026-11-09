@@ -584,20 +584,29 @@ class Admin_Menu {
 						</h3>
 						<p>
 							<?php esc_html_e( 'Control types:', 'blaze-widgets-for-elementor' ); ?>
-							<code>text</code>, <code>textarea</code>, <code>wysiwyg</code>, <code>url</code>, <code>media</code>, <code>color</code>, <code>select</code>, <code>switcher</code>, <code>number</code>, <code>repeater</code>, <code>typography</code>, <code>border</code>, <code>box_shadow</code>.
+							<code>text</code>, <code>textarea</code>, <code>wysiwyg</code>, <code>url</code>, <code>media</code>, <code>gallery</code>, <code>icons</code>, <code>hidden</code>, <code>color</code>, <code>select</code>, <code>switcher</code>, <code>number</code>, <code>repeater</code>, <code>typography</code>, <code>border</code>, <code>box_shadow</code>, <code>image_size</code>, <code>text_shadow</code>.
 						</p>
 						<p>
 							<?php esc_html_e( 'Placeholders:', 'blaze-widgets-for-elementor' ); ?>
 							<code>{{title}}</code> <?php esc_html_e( '(text)', 'blaze-widgets-for-elementor' ); ?>,
 							<code>{{description.html}}</code> <?php esc_html_e( '(rich)', 'blaze-widgets-for-elementor' ); ?>,
 							<code>{{image}}</code> <?php esc_html_e( '(URL)', 'blaze-widgets-for-elementor' ); ?>.
-							<code>typography</code>/<code>border</code>/<code>box_shadow</code> <?php esc_html_e( 'use', 'blaze-widgets-for-elementor' ); ?> <code>"selector"</code>.
+							<code>typography</code>/<code>border</code>/<code>box_shadow</code>/<code>text_shadow</code> <?php esc_html_e( 'use', 'blaze-widgets-for-elementor' ); ?> <code>"selector"</code>; <code>image_size</code> <?php esc_html_e( 'uses', 'blaze-widgets-for-elementor' ); ?> <code>"default"</code> <?php esc_html_e( 'with an image size key such as', 'blaze-widgets-for-elementor' ); ?> <code>"large"</code>.
 						</p>
 						<p>
 							<?php esc_html_e( 'Repeaters:', 'blaze-widgets-for-elementor' ); ?>
 							<code>{"type":"repeater","fields":[...]}</code> <?php esc_html_e( 'looped with', 'blaze-widgets-for-elementor' ); ?>
 							<code>{{#items}}...{{/items}}</code>. <?php esc_html_e( 'Server-rendered expanded row:', 'blaze-widgets-for-elementor' ); ?>
 							<code>"active_class"</code> + <code>"active_setting"</code> + <code>"active_index_base"</code> + <code>{{items_active_class}}</code>.
+						</p>
+						<p>
+							<?php esc_html_e( 'Galleries:', 'blaze-widgets-for-elementor' ); ?>
+							<code>{"type":"gallery","image_size_key":"thumbnail"}</code> <?php esc_html_e( 'looped with', 'blaze-widgets-for-elementor' ); ?>
+							<code>{{#gallery}}...{{/gallery}}</code>. <?php esc_html_e( 'Rows expose', 'blaze-widgets-for-elementor' ); ?>
+							<code>id</code>, <code>url</code>, <code>alt</code>, <code>title</code>, <code>caption</code>,
+							<code>{{image_html}}</code>, <code>{{link_open}}</code>, <code>{{link_close}}</code>,
+							<?php esc_html_e( 'and slide counters. Icons controls render trusted icon markup through', 'blaze-widgets-for-elementor' ); ?>
+							<code>{{icon_id}}</code>.
 						</p>
 					</div>
 
@@ -629,7 +638,7 @@ class Admin_Menu {
 								<th scope="row"><label for="controls_json"><?php esc_html_e( 'Controls Definition (JSON)', 'blaze-widgets-for-elementor' ); ?></label></th>
 								<td>
 									<textarea name="controls_json" id="controls_json" rows="8" class="large-text code"><?php echo esc_textarea( $controls ); ?></textarea>
-									<p class="description"><?php esc_html_e( 'Array of Elementor controls (types: text, textarea, wysiwyg, url, media, color, select, switcher). All support Dynamic Tags.', 'blaze-widgets-for-elementor' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Array of Elementor controls (types: text, textarea, wysiwyg, url, media, gallery, icons, hidden, color, select, switcher, number, repeater, typography, border, box_shadow, image_size, text_shadow). Value controls support Dynamic Tags; icons match Elementor native behavior.', 'blaze-widgets-for-elementor' ); ?></p>
 								</td>
 							</tr>
 							<tr>

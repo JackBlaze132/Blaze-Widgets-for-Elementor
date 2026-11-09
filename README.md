@@ -27,13 +27,28 @@ Blaze Widgets for Elementor is designed as a reusable component library, not as 
 ## Installation
 
 1. Download or clone the plugin.
-2. Zip the `blaze-widgets-for-elementor/` folder.
+2. Build the release archive with `python scripts/build-plugin.py` (or zip the `blaze-widgets-for-elementor/` folder manually).
 3. In WordPress, go to **Plugins → Add New → Upload Plugin**.
-4. Upload `blaze-widgets-for-elementor.zip`.
+4. Upload `dist/blaze-widgets-for-elementor.zip`.
 5. Activate the plugin.
 6. Open Elementor; the **Blaze Widgets** category will appear in the panel.
 
 If Elementor is not installed or active, the plugin displays an admin notice instead of producing a fatal error.
+
+### Building the release ZIP
+
+`scripts/build-plugin.py` creates an archive that installs on Linux hosting:
+
+- Every entry is prefixed with `blaze-widgets-for-elementor/`.
+- Archive names always use `/`; backslashes, absolute paths, drive letters, and `..` segments are rejected.
+- Files under `scripts/`, developer notes, and unlisted local templates are not shipped.
+- `templates/blaze-image-carousel.json` is included explicitly because `templates/` is intentionally ignored by Git.
+
+```bash
+python scripts/build-plugin.py
+```
+
+The script rewrites `dist/blaze-widgets-for-elementor.zip` atomically and prints the final file count.
 
 ## Architecture
 
@@ -63,6 +78,10 @@ blaze-widgets-for-elementor/
 ├── assets/
 │   ├── css/admin.css                  Plugin admin/editor styles (loaded only in editor)
 │   └── js/admin.js                    Plugin admin/editor script
+├── scripts/
+│   └── build-plugin.py                Linux-safe release ZIP builder
+├── templates/
+│   └── blaze-image-carousel.json      Importable native Gallery carousel component
 └── languages/                         Translation files (.pot, .po, .mo)
 ```
 
@@ -143,7 +162,7 @@ After activation, a **Blaze Widgets** menu appears in the WordPress admin:
 ]
 ```
 
-Supported `type` values: `text`, `textarea`, `wysiwyg`, `url`, `media`, `color`, `select`, `switcher`, `number`, `repeater`, `typography`, `border`, `box_shadow`. Every control supports Elementor Dynamic Tags automatically. Add a `"section": "Some Label"` key to group controls into named sections within a tab (controls with `"tab": "style"` form the **Style** tab). Group controls use a `"selector"` instead of `"selectors"`:
+Supported `type` values: `text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `icons`, `hidden`, `color`, `select`, `switcher`, `number`, `repeater`, `typography`, `border`, `box_shadow`, `image_size`, `text_shadow`. Value controls (`text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `color`) support Elementor Dynamic Tags automatically; `icons` keeps native dynamic metadata but is not dynamic-active, matching Elementor. Add a `"section": "Some Label"` key to group controls into named sections within a tab (controls with `"tab": "style"` form the **Style** tab). Group controls use a `"selector"` instead of `"selectors"`:
 
 ```json
 { "id": "title_typography", "label": "Title Typography", "type": "typography", "tab": "style", "section": "Typography", "selector": "{{WRAPPER}} .my-widget__title" }
@@ -234,6 +253,58 @@ The engine injects `active_class` (or nothing) per row before interpolation. Thi
 ### Uploading a component
 
 Use **Download Blank Template** to get a reference `.json` file, edit it, then upload it on the **Widgets & Components** page. Exported widgets can be re-imported on other sites.
+
+The importable `templates/blaze-image-carousel.json` demonstrates a native-Gallery image carousel with responsive slides per view, slide/fade effects, autoplay, loop, arrows, dots, captions, links, and Elementor lightbox support. It is shipped inside the release ZIP and can also be imported directly from the plugin folder.
+
+### Native Gallery and icon controls
+
+Gallery controls use Elementor's native `Control_Gallery`, so the media picker and Gallery Dynamic Tags behave like native Elementor widgets. Declare the companion controls that tell the engine how to size, link, caption, and lazy-load each image:
+
+```json
+{
+  "id": "gallery",
+  "label": "Images",
+  "type": "gallery",
+  "tab": "content",
+  "image_size_key": "thumbnail",
+  "link_key": "link",
+  "link_to_key": "link_to",
+  "caption_key": "caption_type",
+  "lightbox_key": "open_lightbox",
+  "lazy_loading_key": "lazy_loading",
+  "image_class": "my-widget__image"
+}
+```
+
+`image_class` sets the class on the generated `<img>`; it defaults to `blaze-custom-gallery__image`.
+
+Loop the rows with `{{#gallery}}...{{/gallery}}`. Each row exposes the attachment `id`, `url`, `alt`, `title`, `caption`, `slide`, `slides`, and `aria_label`, plus:
+
+- `{{image_html}}` — trusted `<img>` markup sized by `Group_Control_Image_Size`
+- `{{link_open}}` / `{{link_close}}` — trusted link markup generated with Elementor's URL and lightbox APIs
+- `{{caption}}` — escaped caption text
+
+Icons controls use Elementor's native icon picker and renderer:
+
+```json
+{
+  "id": "previous_icon",
+  "label": "Previous Icon",
+  "type": "icons",
+  "tab": "content",
+  "default": { "value": "fas fa-chevron-left", "library": "fa-solid" }
+}
+```
+
+Use `{{previous_icon}}` in the HTML template. Icons are rendered through `Icons_Manager`, so Elementor's own icon pipeline handles assets: modern installs emit inline SVG, and older icon-font setups enqueue the library stylesheet from the control value during CSS generation. The engine intentionally does not override `get_style_depends()`, because Elementor also calls that method on bare widget instances without saved settings.
+
+`image_size` is a group control:
+
+```json
+{ "id": "thumbnail", "label": "Image Size", "type": "image_size", "tab": "content", "default": "large" }
+```
+
+`text_shadow` is available when Elementor registers `Group_Control_Text_Shadow` (3.5+).
 
 ### Atomic Edit compatibility
 
@@ -380,7 +451,9 @@ All styles are namespaced under `.blaze-example-card` using BEM conventions. No 
 
 ## Dynamic Tags
 
-All applicable controls enable Dynamic Tags (`'dynamic' => [ 'active' => true ]`). This means fields like Title, Description, Image, and Button URL can be populated from ACF, custom fields, featured images, post titles, and other Elementor dynamic sources. ACF is not a hard dependency.
+All applicable controls enable Dynamic Tags. This means fields like Title, Description, Image, and Button URL can be populated from ACF, custom fields, featured images, post titles, and other Elementor dynamic sources. ACF is not a hard dependency.
+
+Gallery controls keep Elementor's native Dynamic Tag category and `returnType` (`gallery`/`object`), so Gallery Dynamic Tags continue to return the same structured values as native Elementor controls. Icon controls keep the native `image`/`object` metadata but are not marked dynamic-active, matching Elementor's own icon controls.
 
 ## Security
 
@@ -392,6 +465,8 @@ All output uses appropriate escaping:
 - `add_link_attributes()` for links
 
 No user-controlled value is output without escaping.
+
+Server-rendered Gallery image markup, icon markup, and Gallery link attributes come from trusted Elementor/WordPress APIs. They are wrapped in an internal `Trusted_HTML_Value` that JSON template settings cannot construct, so a template cannot use a settings field to inject arbitrary raw HTML.
 
 ## Internationalization
 
