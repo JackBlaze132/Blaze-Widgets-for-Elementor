@@ -106,6 +106,23 @@ class Assets_Manager {
 			true
 		);
 
+		// Flipbox layout template: CSS/JS are enqueued only when the template's
+		// helper widget is present on the page.
+		wp_register_style(
+			'blaze-widgets-flipbox',
+			BLAZE_WIDGETS_URL . 'widgets/flipbox-support/assets/flipbox.css',
+			[],
+			BLAZE_WIDGETS_VERSION
+		);
+
+		wp_register_script(
+			'blaze-widgets-flipbox',
+			BLAZE_WIDGETS_URL . 'widgets/flipbox-support/assets/flipbox.js',
+			[ 'elementor-frontend' ],
+			BLAZE_WIDGETS_VERSION,
+			true
+		);
+
 		// Dynamic custom widgets with JavaScript: register a registered script handle
 		// with an inline handler hooked into Elementor's frontend element_ready.
 		// That way the JS executes in BOTH the frontend and the Elementor editor preview.

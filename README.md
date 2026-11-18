@@ -68,7 +68,8 @@ blaze-widgets-for-elementor/
 │   └── class-admin-menu.php          Admin menu, builder UI, uploader, settings page
 ├── widgets/
 │   ├── base/
-│   └── class-base-widget.php         Base Widget class with shared behavior
+│   │   └── class-base-widget.php     Base Widget class with shared behavior
+│   ├── flipbox-support/              Flipbox layout template helper + assets
 │   └── example-card/
 │       ├── class-example-card.php    The widget class
 │       ├── assets/
@@ -81,7 +82,8 @@ blaze-widgets-for-elementor/
 ├── scripts/
 │   └── build-plugin.py                Linux-safe release ZIP builder
 ├── templates/
-│   └── blaze-image-carousel.json      Importable native Gallery carousel component
+│   ├── blaze-image-carousel.json      Importable native Gallery carousel component
+│   └── blaze-flipbox.json             Importable container-based flipbox layout
 └── languages/                         Translation files (.pot, .po, .mo)
 ```
 
@@ -255,6 +257,39 @@ The engine injects `active_class` (or nothing) per row before interpolation. Thi
 Use **Download Blank Template** to get a reference `.json` file, edit it, then upload it on the **Widgets & Components** page. Exported widgets can be re-imported on other sites.
 
 The importable `templates/blaze-image-carousel.json` demonstrates a native-Gallery image carousel with responsive slides per view, slide/fade effects, autoplay, loop, arrows, dots, captions, links, and Elementor lightbox support. It is shipped inside the release ZIP and can also be imported directly from the plugin folder.
+
+Navigation follows native Elementor positions: **Inside**, **Outside Top**, **Outside Middle**, and **Outside Bottom**. Inside overlays the slides, while the outside positions reserve real layout space. When arrows are placed outside the top or bottom edge and dots are switched off, the previous/next pair is rendered together in the reserved band (`[<] [>]`) instead of splitting to opposite edges.
+
+Slides have no painted background, so transparent PNGs stay transparent. Use **Style → Images → Placeholder Background** if you want a colored backdrop while images load.
+
+**Infinite loop**: the carousel loops seamlessly using the same technique as the Blaze Accordion Slider — the first slides are cloned, the carousel slides onto the copy of the first page, and the copy is swapped for the real slides without a transition. Looping therefore never sweeps backwards through every image.
+
+**Fixed slide size**: turn on **Style → Slides → Fixed Slide Size** and set a slide width and height (both responsive). The image stays centered inside the slide at its natural ratio — it is never cropped or stretched — and the number of visible slides is calculated from the fixed width.
+
+### Blaze Flipbox layout template
+
+`templates/blaze-flipbox.json` is an **Elementor layout template**, not a Blaze component JSON. Import it through **Elementor → Templates → Import Templates**, then insert "Blaze Flipbox" from the template library onto a page.
+
+The template is built from native Elementor Containers:
+
+```text
+root .blaze-flipbox
+└── .blaze-flipbox__flipper
+    ├── Front face  ← empty drop zone
+    └── Back face   ← empty drop zone
+└── Blaze Flipbox Helper widget
+```
+
+Drag any Elementor element into either face — Heading, Text Editor, Image, Icons, Buttons, inner Containers, or any other widget. The faces are ordinary containers, so there is no fixed list of supported content.
+
+- **Hover** flips the card on pointer devices.
+- The **round button** flips and locks it on touch devices and for keyboard users (Enter/Space flip, Escape resets).
+- `prefers-reduced-motion` disables the animation.
+- CSS and JS are registered by `Assets_Manager` and enqueued only when the template's helper widget is present, so pages without a flipbox do not load them.
+
+The helper widget is hidden from the Elementor panel and ships inside the template. If you remove it from a flipbox, re-import the template or add it back from a saved copy. Faces use `overflow: hidden`, so prefer inside-positioned arrows/controls for widgets placed inside a face.
+
+See `widgets/flipbox-support/README.md` for implementation details.
 
 ### Native Gallery and icon controls
 

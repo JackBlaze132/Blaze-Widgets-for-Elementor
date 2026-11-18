@@ -10,6 +10,7 @@
 namespace BlazeWidgets\Core;
 
 use BlazeWidgets\Widgets\Dynamic_Custom_Widget;
+use BlazeWidgets\Widgets\Flipbox_Support;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -35,6 +36,7 @@ class Widget_Manager {
 	public function get_widget_classes(): array {
 		return [
 			\BlazeWidgets\Widgets\Example_Card::class,
+			Flipbox_Support::class,
 		];
 	}
 

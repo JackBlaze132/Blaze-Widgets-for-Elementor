@@ -1,0 +1,104 @@
+/**
+ * Blaze Flipbox layout template styles.
+ *
+ * Scoped to the classes added by templates/blaze-flipbox.json. The heights and
+ * backgrounds below are fallbacks; Elementor's own container settings normally
+ * provide the final values and win through their element-specific selectors.
+ */
+
+.blaze-flipbox {
+	position: relative;
+	min-height: 420px;
+	perspective: 1400px;
+	-webkit-perspective: 1400px;
+}
+
+.blaze-flipbox .blaze-flipbox__flipper,
+.blaze-flipbox .blaze-flipbox__flipper > .e-con-inner {
+	position: absolute;
+	inset: 0;
+	transform-style: preserve-3d;
+	-webkit-transform-style: preserve-3d;
+	transition: transform 0.7s cubic-bezier( 0.2, 0.7, 0.2, 1 );
+}
+
+.blaze-flipbox .blaze-flipbox__face {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background-color: #ffffff;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+.blaze-flipbox .blaze-flipbox__face--back {
+	transform: rotateY( 180deg );
+	-webkit-transform: rotateY( 180deg );
+}
+
+/* Hover is disabled once the button has locked a flipped state. */
+.blaze-flipbox--hover:not( .is-locked ):hover .blaze-flipbox__flipper,
+.blaze-flipbox.is-flipped .blaze-flipbox__flipper {
+	transform: rotateY( 180deg );
+	-webkit-transform: rotateY( 180deg );
+}
+
+.blaze-flipbox__toggle {
+	position: absolute;
+	z-index: 20;
+	top: 12px;
+	right: 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	background-color: #ffffff;
+	color: #1f2937;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.blaze-flipbox__toggle svg {
+	width: 18px;
+	height: 18px;
+}
+
+.blaze-flipbox:hover .blaze-flipbox__toggle,
+.blaze-flipbox:focus-within .blaze-flipbox__toggle,
+.blaze-flipbox__toggle:focus {
+	opacity: 1;
+}
+
+.blaze-flipbox__toggle:hover {
+	transform: rotate( 30deg );
+}
+
+.blaze-flipbox__toggle:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* Touch devices have no hover, so the trigger must always be visible. */
+@media ( hover: none ) {
+	.blaze-flipbox__toggle {
+		opacity: 1;
+	}
+}
+
+@media ( max-width: 767px ) {
+	.blaze-flipbox {
+		min-height: 340px;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.blaze-flipbox .blaze-flipbox__flipper,
+	.blaze-flipbox__toggle {
+		transition: none;
+	}
+}

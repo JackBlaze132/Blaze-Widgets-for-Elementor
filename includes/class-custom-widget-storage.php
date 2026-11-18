@@ -239,6 +239,17 @@ class Custom_Widget_Storage {
 
 		$widget_data = $data['widget'] ?? $data;
 
+		// Elementor layout templates use "content" and "version" instead of a
+		// Blaze component slug. Point the user at the correct importer rather
+		// than reporting a misleading missing-slug error.
+		if (
+			! isset( $widget_data['slug'] )
+			&& isset( $widget_data['content'], $widget_data['version'] )
+			&& is_array( $widget_data['content'] )
+		) {
+			return __( 'This is an Elementor layout template. Import it with Elementor → Templates → Import Templates, then insert it from the Elementor template library.', 'blaze-widgets-for-elementor' );
+		}
+
 		if ( empty( $widget_data['slug'] ) || empty( $widget_data['title'] ) ) {
 			return __( 'The imported file must contain at least a slug and a title.', 'blaze-widgets-for-elementor' );
 		}

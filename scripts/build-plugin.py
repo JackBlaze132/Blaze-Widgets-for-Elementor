@@ -46,6 +46,7 @@ INCLUDED_DIRECTORIES = (
 # release package.
 EXPLICIT_TEMPLATES = (
     "templates/blaze-image-carousel.json",
+    "templates/blaze-flipbox.json",
 )
 
 EXCLUDED_NAMES = {
