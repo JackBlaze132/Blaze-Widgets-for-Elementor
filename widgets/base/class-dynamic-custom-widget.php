@@ -488,6 +488,18 @@ class Dynamic_Custom_Widget extends Base_Widget {
 				}
 				break;
 
+			case 'breakpoints':
+				// A combobox built from the breakpoints registered on this
+				// site, so templates never hard-code a viewport width.
+				$args['type']    = Controls_Manager::SELECT;
+				$args['options'] = $this->get_breakpoint_options();
+				if ( array_key_exists( 'default', $ctrl ) ) {
+					$args['default'] = $ctrl['default'];
+				} elseif ( ! empty( $args['options'] ) ) {
+					$args['default'] = (string) array_key_first( $args['options'] );
+				}
+				break;
+
 			case 'switcher':
 				$args['type']         = Controls_Manager::SWITCHER;
 				$args['label_on']     = esc_html__( 'Yes', 'blaze-widgets-for-elementor' );
@@ -541,6 +553,165 @@ class Dynamic_Custom_Widget extends Base_Widget {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Get the breakpoints enabled on this site.
+	 *
+	 * Uses `get_active_breakpoints()`, the same API Elementor's device
+	 * switcher uses, so the combobox and Elementor's own UI can never
+	 * disagree. The list therefore contains exactly the enabled devices
+	 * (Mobile and Tablet by default, plus any extra breakpoint enabled in
+	 * Site Settings), with the width stored in the active kit.
+	 *
+	 * @return array<string, array> Breakpoints keyed by name. Each entry holds
+	 *                          a 'label', a 'value' and a 'direction'.
+	 */
+	protected function get_site_breakpoints(): array {
+		$breakpoints = [];
+
+		if ( class_exists( '\Elementor\Core\Breakpoints\Manager' ) && isset( \Elementor\Plugin::$instance->breakpoints ) ) {
+			$manager = \Elementor\Plugin::$instance->breakpoints;
+
+			if ( $manager && method_exists( $manager, 'get_active_breakpoints' ) ) {
+				foreach ( (array) $manager->get_active_breakpoints() as $name => $breakpoint ) {
+					if ( ! is_object( $breakpoint ) || ! method_exists( $breakpoint, 'get_value' ) ) {
+						continue;
+					}
+
+					$breakpoints[ sanitize_key( $name ) ] = [
+						'label'     => (string) $breakpoint->get_label(),
+						'value'     => (int) $breakpoint->get_value(),
+						'direction' => ( 'min' === $breakpoint->get_direction() ) ? 'min' : 'max',
+					];
+				}
+			}
+		}
+
+		if ( empty( $breakpoints ) ) {
+			$breakpoints = $this->get_fallback_breakpoints();
+		}
+
+		return $breakpoints;
+	}
+
+	/**
+	 * Get the breakpoints used when Elementor's Breakpoints Manager is not
+	 * available, so a breakpoint control still works on a stripped build.
+	 *
+	 * Mirrors Elementor's default device set, not just the two always-on
+	 * devices, so the combobox never degrades to a two-item list.
+	 *
+	 * @return array<string, array> Breakpoints keyed by name.
+	 */
+	protected function get_fallback_breakpoints(): array {
+		return [
+			'mobile' => [
+				'label'     => esc_html__( 'Mobile', 'blaze-widgets-for-elementor' ),
+				'value'     => 767,
+				'direction' => 'max',
+			],
+			'mobile_extra' => [
+				'label'     => esc_html__( 'Mobile Landscape', 'blaze-widgets-for-elementor' ),
+				'value'     => 880,
+				'direction' => 'max',
+			],
+			'tablet' => [
+				'label'     => esc_html__( 'Tablet', 'blaze-widgets-for-elementor' ),
+				'value'     => 1024,
+				'direction' => 'max',
+			],
+			'tablet_extra' => [
+				'label'     => esc_html__( 'Tablet Landscape', 'blaze-widgets-for-elementor' ),
+				'value'     => 1200,
+				'direction' => 'max',
+			],
+			'laptop' => [
+				'label'     => esc_html__( 'Laptop', 'blaze-widgets-for-elementor' ),
+				'value'     => 1366,
+				'direction' => 'max',
+			],
+			'widescreen' => [
+				'label'     => esc_html__( 'Widescreen', 'blaze-widgets-for-elementor' ),
+				'value'     => 2400,
+				'direction' => 'min',
+			],
+		];
+	}
+
+	/**
+	 * Build the combobox options for a breakpoints control.
+	 *
+	 * @return array<string, string> Option labels keyed by breakpoint name.
+	 */
+	protected function get_breakpoint_options(): array {
+		$options = [];
+
+		foreach ( $this->get_site_breakpoints() as $name => $breakpoint ) {
+			$options[ $name ] = sprintf(
+				/* translators: 1: Breakpoint label. 2: Breakpoint direction (max/min). 3: Breakpoint width in pixels. */
+				__( '%1$s — %2$s %3$dpx', 'blaze-widgets-for-elementor' ),
+				$breakpoint['label'],
+				$breakpoint['direction'],
+				$breakpoint['value']
+			);
+		}
+
+		return $options;
+	}
+
+	/**
+	 * Resolve the breakpoint a template selected into usable values.
+	 *
+	 * The selected name is validated against the breakpoints registered on
+	 * this site. A name that is no longer active falls back to the control
+	 * default and then to the first available breakpoint, so the rendered
+	 * media query always matches a real device.
+	 *
+	 * @param string $control_id Breakpoint control id.
+	 * @param array  $control    Breakpoint control definition.
+	 * @param array  $settings   Evaluated settings.
+	 * @return array Settings with the resolved breakpoint values added.
+	 */
+	protected function prepare_breakpoint_settings( string $control_id, array $control, array $settings ): array {
+		$breakpoints = $this->get_site_breakpoints();
+
+		if ( empty( $breakpoints ) ) {
+			return $settings;
+		}
+
+		$selected = isset( $settings[ $control_id ] ) && is_scalar( $settings[ $control_id ] )
+			? sanitize_key( (string) $settings[ $control_id ] )
+			: '';
+
+		if ( ! isset( $breakpoints[ $selected ] ) ) {
+			$default = isset( $control['default'] ) && is_scalar( $control['default'] )
+				? sanitize_key( (string) $control['default'] )
+				: '';
+
+			if ( isset( $breakpoints[ $default ] ) ) {
+				$selected = $default;
+			} else {
+				$selected = (string) array_key_first( $breakpoints );
+			}
+
+			// Keep the rendered value aligned with the breakpoint that is
+			// actually available on this site.
+			$settings[ $control_id ] = $selected;
+		}
+
+		$breakpoint = $breakpoints[ $selected ];
+		$value      = (int) $breakpoint['value'];
+		$direction  = $breakpoint['direction'];
+
+		$settings[ $control_id . '_value']     = $value;
+		$settings[ $control_id . '_direction'] = $direction;
+		$settings[ $control_id . '_label']     = $breakpoint['label'];
+		$settings[ $control_id . '_query']     = ( 'min' === $direction )
+			? '(min-width: ' . $value . 'px)'
+			: '(max-width: ' . $value . 'px)';
+
+		return $settings;
 	}
 
 	/**
@@ -885,12 +1056,23 @@ class Dynamic_Custom_Widget extends Base_Widget {
 	 */
 	protected function prepare_control_values( array $settings ): array {
 		foreach ( $this->config['controls'] ?? [] as $control ) {
-			if ( ! is_array( $control ) || 'icons' !== ( $control['type'] ?? '' ) ) {
+			if ( ! is_array( $control ) ) {
 				continue;
 			}
 
 			$control_id = sanitize_key( $control['id'] ?? '' );
-			$icon       = $settings[ $control_id ] ?? null;
+			$type       = $control['type'] ?? 'text';
+
+			if ( 'breakpoints' === $type && '' !== $control_id ) {
+				$settings = $this->prepare_breakpoint_settings( $control_id, $control, $settings );
+				continue;
+			}
+
+			if ( 'icons' !== $type ) {
+				continue;
+			}
+
+			$icon = $settings[ $control_id ] ?? null;
 			if ( ! is_array( $icon ) || empty( $icon['value'] ) || empty( $icon['library'] ) ) {
 				continue;
 			}

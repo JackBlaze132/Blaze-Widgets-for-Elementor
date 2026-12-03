@@ -164,7 +164,7 @@ After activation, a **Blaze Widgets** menu appears in the WordPress admin:
 ]
 ```
 
-Supported `type` values: `text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `icons`, `hidden`, `color`, `select`, `switcher`, `number`, `repeater`, `typography`, `border`, `box_shadow`, `image_size`, `text_shadow`. Value controls (`text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `color`) support Elementor Dynamic Tags automatically; `icons` keeps native dynamic metadata but is not dynamic-active, matching Elementor. Add a `"section": "Some Label"` key to group controls into named sections within a tab (controls with `"tab": "style"` form the **Style** tab). Group controls use a `"selector"` instead of `"selectors"`:
+Supported `type` values: `text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `icons`, `hidden`, `color`, `select`, `switcher`, `number`, `repeater`, `typography`, `border`, `box_shadow`, `image_size`, `text_shadow`, `breakpoints`. Value controls (`text`, `textarea`, `wysiwyg`, `url`, `media`, `gallery`, `color`) support Elementor Dynamic Tags automatically; `icons` keeps native dynamic metadata but is not dynamic-active, matching Elementor. Add a `"section": "Some Label"` key to group controls into named sections within a tab (controls with `"tab": "style"` form the **Style** tab). Group controls use a `"selector"` instead of `"selectors"`:
 
 ```json
 { "id": "title_typography", "label": "Title Typography", "type": "typography", "tab": "style", "section": "Typography", "selector": "{{WRAPPER}} .my-widget__title" }
@@ -251,6 +251,62 @@ The engine injects `active_class` (or nothing) per row before interpolation. Thi
 5. Add scoped CSS under a namespaced class (e.g. `.my-widget`).
 6. Add optional JavaScript (runs once in the widget wrapper).
 7. Save. The component is now registered in Elementor under **Blaze Widgets**.
+
+### Site breakpoint control
+
+Declare `"type": "breakpoints"` to get a combobox filled with the breakpoints enabled on the site:
+
+```json
+{
+  "id": "slider_breakpoint",
+  "label": "Switch to Slider At",
+  "type": "breakpoints",
+  "tab": "content",
+  "section": "Responsive",
+  "default": "tablet"
+}
+```
+
+The options come from `get_active_breakpoints()`, the same API Elementor's device switcher uses, so the combobox always matches the site and a template never hard-codes a viewport width:
+
+- Only **enabled** breakpoints are listed: Mobile and Tablet by default, plus Mobile Landscape, Tablet Landscape, Laptop and Widescreen when enabled in **Site Settings → Layout**.
+- Every option shows the width stored in the active kit, not Elementor's built-in default.
+- Labels follow Elementor, e.g. `Tablet — max 1024px` or `Widescreen — min 2400px`.
+
+`"type": "breakpoints"` needs the current engine. On an older plugin version the unknown type falls back to a single-line text input.
+
+The selected breakpoint is resolved at render time and exposed to the template:
+
+| Placeholder | Value |
+|-------------|-------|
+| `{{slider_breakpoint}}` | Breakpoint name, e.g. `tablet` |
+| `{{slider_breakpoint_value}}` | Width in pixels, e.g. `1024` |
+| `{{slider_breakpoint_query}}` | Media query, e.g. `(max-width: 1024px)` |
+| `{{slider_breakpoint_direction}}` | `max` or `min` |
+| `{{slider_breakpoint_label}}` | Elementor's label, e.g. `Tablet` |
+
+A breakpoint that gets disabled later falls back to the control default and then to the first available option, and the media query is rebuilt from whichever breakpoint actually won — so a template imported on another site never renders a dead query. If the Breakpoints Manager is unavailable, the combobox falls back to Elementor's default device set (Mobile 767, Mobile Landscape 880, Tablet 1024, Tablet Landscape 1200, Laptop 1366, Widescreen 2400).
+
+### Blaze Difference Accordion
+
+`templates/blaze-difference-accordion.json` is an accordion band of image panels with captions that can switch into a slider at a breakpoint you choose:
+
+- **Above the breakpoint** the band behaves like an accordion: the active panel grows, its caption is revealed, and the hover/click trigger drives the expansion.
+- **At the breakpoint** the band becomes a horizontal scroll-snap slider of full-width cards: the image sits on top, a solid caption block sits underneath with the title, highlight and text, and the link appears as a button. One card per view, hidden scrollbar, native touch scrolling, autoplay advancing one slide at a time and wrapping around, arrow-key navigation.
+
+**Content → Responsive** controls:
+
+| Control | What it does |
+|---------|--------------|
+| Responsive Slider Mode | Turns the breakpoint behaviour on or off. |
+| Switch to Slider At | The site breakpoint that triggers the slider (enabled breakpoints only). |
+| Slides per View | How many cards are visible in slider mode (default 1). |
+| Pause Autoplay on Hover | Stops autoplay while the pointer is over the band. |
+| Region Label | Accessible name for the region, read by screen readers. |
+
+**Content → Content** also has **Link Label**, which is the text of the button shown on each slide in slider mode (`Ver más` by default). In accordion mode the whole panel stays the link, as before.
+
+Because the breakpoint is resolved from the site's own Elementor settings, the switch follows **Site Settings → Layout** instead of a fixed 768px. Resizing the window across the breakpoint switches the band live, in the editor preview as well as on the front end.
 
 ### Uploading a component
 
